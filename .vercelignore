@@ -1,0 +1,12 @@
+node_modules/
+dist/
+legacy/
+tmp/
+output/
+design-tools/
+design-system/
+LINKEDIN_PROFILE_GUIDE.md
+PORTFOLIO_REVIEW.md
+*.tsbuildinfo
+.env
+.env.*

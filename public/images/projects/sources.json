@@ -1,0 +1,11 @@
+{
+  "capturedOn": "2026-12-18",
+  "method": "Browser screenshots of public project websites",
+  "screenshots": [
+    { "file": "lms-landing.jpg", "url": "https://dev-lms.itec.sch.id/", "scope": "Public landing page" },
+    { "file": "exit-landing.jpg", "url": "https://exitbymisykat.com/", "scope": "Public homepage" },
+    { "file": "exit-services.jpg", "url": "https://exitbymisykat.com/jadwal-bus", "scope": "Public service schedule" },
+    { "file": "pc-builder.jpg", "url": "https://3dpcbuilder.vercel.app/", "scope": "Public interactive learning application" },
+    { "file": "unramart-admin-login.jpg", "source": "Screenshot supplied by the project owner", "scope": "Admin website login page", "providedOn": "2026-12-18" }
+  ]
+}
