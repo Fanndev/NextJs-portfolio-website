@@ -364,7 +364,18 @@ function App() {
   }, [menuOpen])
 
   return (
-    <div ref={root} className={motionEnabled ? undefined : 'motion-off'}>
+    <div
+      ref={root}
+      className={motionEnabled ? undefined : 'motion-off'}
+      onClickCapture={(event) => {
+        if (!(event.target as Element).closest('a[href="#home"]')) return
+        // A pinned hero moves with the viewport, so its bounds are not page top.
+        event.preventDefault()
+        event.stopPropagation()
+        scrollTo(0)
+        window.history.replaceState(null, '', '#home')
+      }}
+    >
       <a className="skip-link" href="#main">
         Langsung ke konten
       </a>

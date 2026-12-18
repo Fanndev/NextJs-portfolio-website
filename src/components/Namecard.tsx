@@ -8,11 +8,13 @@ export default function Namecard({
   motionEnabled: boolean
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const dragHandle = useRef<HTMLDivElement>(null)
   const nudge = useRef<() => void>(() => {})
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
     const container = host.current!
+    const handle = dragHandle.current!
     let disposed = false
     let cleanup = () => {}
     setReady(false)
@@ -289,13 +291,13 @@ export default function Namecard({
           offset.copy(world).sub(card.position)
           target.x = state.x
           target.y = state.y
-          canvas.setPointerCapture(event.pointerId)
-          canvas.style.cursor = 'grabbing'
+          handle.setPointerCapture(event.pointerId)
+          handle.style.cursor = 'grabbing'
         }
         const move = (event: PointerEvent) => {
           readPointer(event)
           if (!dragging) {
-            canvas.style.cursor = raycaster.intersectObjects(card.children)
+            handle.style.cursor = raycaster.intersectObjects(card.children)
               .length
               ? 'grab'
               : 'auto'
@@ -319,7 +321,7 @@ export default function Namecard({
           vy = T.MathUtils.clamp(vy, -1.8, 1.8)
           target.x = 0
           target.y = restY
-          canvas.style.cursor = 'grab'
+          handle.style.cursor = 'grab'
           ribbons.forEach(({ nodes, side }) =>
             nodes.forEach((node, i) => {
               if (i === 0 || i === nodes.length - 1) return
@@ -335,11 +337,14 @@ export default function Namecard({
           vx = Math.min(2.7, camera.right * 1.3)
           vy = 0.55
         }
-        canvas.addEventListener('pointerdown', down)
-        canvas.addEventListener('pointermove', move)
-        canvas.addEventListener('pointerup', release)
-        canvas.addEventListener('pointercancel', release)
-        canvas.addEventListener('lostpointercapture', release)
+        handle.addEventListener('pointerdown', down)
+        handle.addEventListener('pointermove', move)
+        handle.addEventListener('pointerup', release)
+        handle.addEventListener('pointercancel', release)
+        handle.addEventListener('lostpointercapture', release)
+        const hitCorners = Array.from({ length: 4 }, () => new T.Vector3())
+        let viewportWidth = container.clientWidth
+        let viewportHeight = container.clientHeight
 
         const tick = (time: number) => {
           const dt = Math.min(time - lastTime || 1 / 60, 1 / 30)
@@ -377,6 +382,27 @@ export default function Namecard({
             state.angle,
           )
           card.updateMatrixWorld()
+          // Only the badge captures touch; the transparent ribbon area stays scrollable.
+          let minX = Infinity,
+            minY = Infinity,
+            maxX = -Infinity,
+            maxY = -Infinity
+          hitCorners.forEach((corner, i) => {
+            corner
+              .set(i % 2 ? 0.75 : -0.75, i < 2 ? 1.03 : -1.03, 0.033)
+              .applyMatrix4(card.matrixWorld)
+              .project(camera)
+            const x = ((corner.x + 1) * viewportWidth) / 2
+            const y = ((1 - corner.y) * viewportHeight) / 2
+            minX = Math.min(minX, x)
+            maxX = Math.max(maxX, x)
+            minY = Math.min(minY, y)
+            maxY = Math.max(maxY, y)
+          })
+          handle.style.transform = `translate(${minX}px, ${minY}px)`
+          handle.style.width = `${maxX - minX}px`
+          handle.style.height = `${maxY - minY}px`
+          handle.style.visibility = 'visible'
           ribbons.forEach((ribbon) => {
             ribbon.end
               .set(ribbon.side * 0.025, 1.2, -0.015)
@@ -438,6 +464,8 @@ export default function Namecard({
         }
         const resize = new ResizeObserver(() => {
           const { width, height } = container.getBoundingClientRect()
+          viewportWidth = width
+          viewportHeight = height
           renderer.setSize(width, height)
           const halfWidth = (6 * width) / height
           restY = width < 220 ? -4.55 : -3.6
@@ -461,11 +489,12 @@ export default function Namecard({
           gsap.ticker.remove(tick)
           resize.disconnect()
           observer.disconnect()
-          canvas.removeEventListener('pointerdown', down)
-          canvas.removeEventListener('pointermove', move)
-          canvas.removeEventListener('pointerup', release)
-          canvas.removeEventListener('pointercancel', release)
-          canvas.removeEventListener('lostpointercapture', release)
+          handle.style.visibility = 'hidden'
+          handle.removeEventListener('pointerdown', down)
+          handle.removeEventListener('pointermove', move)
+          handle.removeEventListener('pointerup', release)
+          handle.removeEventListener('pointercancel', release)
+          handle.removeEventListener('lostpointercapture', release)
           bodyGeometry.dispose()
           clipGeometry.dispose()
           ribbons.forEach(({ geometry }) => geometry.dispose())
@@ -496,6 +525,11 @@ export default function Namecard({
       aria-label="Namecard 3D Mohamad Irfan, Web Developer"
     >
       <div className="namecard-stage" ref={host}>
+        <div
+          className="namecard-drag-handle"
+          ref={dragHandle}
+          aria-hidden="true"
+        />
         {!ready && (
           <div className="namecard-fallback">
             <span>fanndev.</span>
